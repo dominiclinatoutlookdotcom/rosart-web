@@ -26,7 +26,7 @@ the wasm runtime that `astro check` loads, which crashes `pnpm run typecheck` (F
 ```sh
 make site            # pnpm install --frozen-lockfile + build into dist/
 make check           # build, site tests, type check, then the dist/ check
-pnpm run check       # type check, then site tests; no build, needs an existing dist/ (not the same as make check)
+pnpm run check       # lint, type check, then site tests; no build, needs an existing dist/ (not the same as make check)
 make dev             # dev server with live reload: http://localhost:4321/
 pnpm run preview     # serve the built dist/ locally: http://localhost:4321/
 ```
