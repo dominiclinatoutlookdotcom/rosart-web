@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
+    "check": "pnpm run typecheck && pnpm test",
     "check:dist": "node scripts/check-dist.ts"
   },
   "dependencies": {
