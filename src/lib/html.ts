@@ -53,7 +53,7 @@ function isElement(node: Node): node is Element {
 }
 
 function isBlank(html: string): boolean {
-  return html.replace(/<br>/g, '').replace(/&nbsp;| /g, '').trim() === '';
+  return html.replace(/<br>/g, '').replace(/&nbsp;|\u00a0/g, '').trim() === '';
 }
 
 function renderNodes(nodes: readonly Node[], options: SanitizeOptions): string {
@@ -126,5 +126,5 @@ function collectText(nodes: readonly Node[], out: string[]): void {
 export function htmlToText(html: string): string {
   const out: string[] = [];
   collectText(parseFragment(html).childNodes, out);
-  return out.join('').replace(/[\s ]+/g, ' ').trim();
+  return out.join('').replace(/[\s\u00a0]+/g, ' ').trim();
 }

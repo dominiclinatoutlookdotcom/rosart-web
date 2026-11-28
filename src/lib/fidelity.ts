@@ -377,7 +377,7 @@ function collect(
     }
   };
   walk(nodes);
-  return { text: parts.join('').replace(/[\s ]+/g, ' ').trim(), images, links };
+  return { text: parts.join('').replace(/[\s\u00a0]+/g, ' ').trim(), images, links };
 }
 
 export interface RenderedOutline {
@@ -445,7 +445,7 @@ export function renderedOutline(html: string): RenderedOutline {
 // ---------------------------------------------------------------------------------------------
 // Comparing the two.
 
-const squash = (text: string) => text.replace(/[\s ]+/g, '');
+const squash = (text: string) => text.replace(/[\s\u00a0]+/g, '');
 /** Repeated cards share the theme's card id: they are told apart by the item they link to. */
 const isCard = (node: OutlineNode) => node.type === '_product-card' || node.type === '_collection-card';
 const keyOf = (node: OutlineNode) => `${node.id}[${node.type}]${isCard(node) ? (node.links[0] ?? '') : ''}`;

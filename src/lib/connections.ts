@@ -57,7 +57,7 @@ function textOf(element: Element | undefined): string {
     }
   };
   walk(element.childNodes);
-  return parts.join('').replace(/[\s ]+/g, ' ').trim();
+  return parts.join('').replace(/[\s\u00a0]+/g, ' ').trim();
 }
 
 /** Returns null when the HTML is not the connections layout. */
