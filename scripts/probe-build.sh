@@ -11,11 +11,12 @@ set -eu
 src="${PROBE_SRC:-/app}"
 work="${PROBE_WORK:-/tmp/work}"
 
-# Read-only root and a uid with no home: home, npm cache and Astro scratch all live beside the workspace.
+# Read-only root and a uid with no home: home, pnpm store and cache and Astro scratch all live beside the workspace.
 home="$(dirname "$work")/home"
 export HOME="$home"
 export ASTRO_TELEMETRY_DISABLED=1
-export npm_config_cache="$home/.npm"
+export npm_config_store_dir="$home/.pnpm-store"
+export npm_config_cache_dir="$home/.pnpm-cache"
 export npm_config_update_notifier=false
 
 cpu="$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed 's/^ *//' || true)"
@@ -36,9 +37,9 @@ import sys
 import time
 
 start = time.monotonic()
-code = subprocess.call(["npm", "run", "build"])
+code = subprocess.call(["pnpm", "run", "build"])
 duration = time.monotonic() - start
 peak_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
-print(f"probe: npm run build exit={code} duration_s={duration:.1f} peak_rss_mib={peak_mib}", flush=True)
+print(f"probe: pnpm run build exit={code} duration_s={duration:.1f} peak_rss_mib={peak_mib}", flush=True)
 sys.exit(code if code >= 0 else 128 - code)
 EOF
