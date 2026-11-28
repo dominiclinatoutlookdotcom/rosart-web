@@ -1,13 +1,13 @@
 """Tests for the publisher image's build and probe stages (sgs-server spec 006, T004/T005; research R-12,
 contracts/rosart-web-interfaces.md R-5).
 
-The V-0 CPU probe image is the image's build stage (frozen Harbor bases by digest, `npm ci` from the
-lockfile, the committed `export/`) with a default command that copies `/app` to `/tmp/work`, runs
-`npm run build` and prints the duration and peak memory. The owner runs it once on the box
+The V-0 CPU probe image is the image's build stage (frozen Harbor bases by digest, `pnpm install --frozen-lockfile`
+from `pnpm-lock.yaml`, the committed `export/`) with a default command that copies `/app` to `/tmp/work`, runs
+`pnpm run build` and prints the duration and peak memory. The owner runs it once on the box
 (`--network none`, read-only root) before any service code is written.
 
 No Docker here: the Dockerfile, .dockerignore and Makefile are read as text, `make image-probe` runs
-against a fake `docker`, and the probe script runs against a fake `npm` (POSIX only).
+against a fake `docker`, and the probe script runs against a fake `pnpm` (POSIX only).
 """
 import json
 import os
@@ -147,12 +147,38 @@ def test_base_digest_args_hold_a_real_digest_or_the_t001_placeholder(dockerfile)
 
 # --- Build inputs --------------------------------------------------------------------------------
 
-def test_dependencies_come_from_the_lockfile_with_npm_ci_never_npm_install(dockerfile):
+def test_dependencies_come_from_the_lockfile_with_a_frozen_pnpm_install_never_npm(dockerfile):
     build = stages(dockerfile)["build"]["body"]
     runs = [rest for keyword, rest in build if keyword == "RUN"]
-    assert any(re.search(r"\bnpm ci\b", run) for run in runs), "the build stage never runs npm ci"
-    assert "package-lock.json" in copy_sources(build)
-    assert not re.search(r"\bnpm (install|i|add)\b", dockerfile), "npm install found: use npm ci"
+    assert any(re.search(r"\bpnpm install\b.*--frozen-lockfile\b", run) for run in runs), \
+        "the build stage never runs pnpm install --frozen-lockfile"
+    sources = copy_sources(build)
+    assert "pnpm-lock.yaml" in sources and ".npmrc" in sources and "package.json" in sources
+    assert "package-lock.json" not in sources
+    assert not re.search(r"\bpnpm (install|i|add)\b(?!.*--frozen-lockfile)", dockerfile), \
+        "pnpm install without --frozen-lockfile found"
+    assert not re.search(r"\bnpm (ci|install|i|add)\b", dockerfile), "npm ci/install found: use pnpm"
+
+
+def test_pnpm_comes_from_corepack_at_the_pinned_version_and_is_ready_before_run_time(dockerfile):
+    # FR-022: nothing is downloaded at run time. Corepack is copied from the frozen node image and the pinned
+    # pnpm is fetched once, at build time, into a COREPACK_HOME inside the image.
+    build = stages(dockerfile)["build"]["body"]
+    runs = " ".join(rest for keyword, rest in build if keyword == "RUN")
+    assert "corepack" in runs and "pnpm@10.34.9" in runs, "the build stage does not prepare the pinned pnpm"
+    env = env_values(build)
+    assert env.get("COREPACK_ENABLE_DOWNLOAD_PROMPT") == "0"
+    assert env.get("COREPACK_HOME", "").startswith("/usr/"), "COREPACK_HOME must be inside the image, not /tmp or $HOME"
+    assert env.get("NPM_CONFIG_UPDATE_NOTIFIER") == "false"
+
+
+def test_package_json_pins_pnpm_and_the_pnpm_lockfile_replaces_the_npm_one():
+    manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert manifest.get("packageManager") == "pnpm@10.34.9"
+    assert (ROOT / "pnpm-lock.yaml").is_file(), "pnpm-lock.yaml is missing"
+    assert not (ROOT / "package-lock.json").exists(), "package-lock.json must be removed"
+    npmrc = (ROOT / ".npmrc").read_text(encoding="utf-8")
+    assert "save-exact=true" in npmrc and "engine-strict=true" in npmrc
 
 
 def test_the_committed_export_is_copied_but_never_export_theme(dockerfile):
@@ -197,7 +223,7 @@ def test_the_probe_script_is_a_posix_script_with_lf_line_endings():
     assert b"\r" not in data, "CRLF in the probe script: sh in the image would fail"
     text = data.decode("utf-8")
     assert "/app" in text and "/tmp/work" in text
-    assert "npm run build" in text
+    assert "pnpm run build" in text
     assert "ASTRO_TELEMETRY_DISABLED=1" in text
 
 
@@ -208,8 +234,8 @@ def test_the_probe_script_copies_the_app_builds_it_offline_and_reports_time_and_
     (app / "export" / "marker.txt").write_text("committed export", encoding="utf-8")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    record = tmp_path / "npm-call.txt"
-    fake_npm = bin_dir / "npm"
+    record = tmp_path / "pnpm-call.txt"
+    fake_npm = bin_dir / "pnpm"
     fake_npm.write_text(
         "#!/bin/sh\n"
         f'printf "%s|%s|%s|%s\\n" "$*" "$(pwd)" "$ASTRO_TELEMETRY_DISABLED" "$(cat export/marker.txt)" > "{record}"\n'
@@ -295,33 +321,46 @@ def test_image_probe_builds_the_probe_target_for_amd64_pushes_it_and_prints_the_
 
 # --- Lockfile completeness ------------------------------------------------------------------------
 
-def _resolve_in_lock(packages: dict, holder: str, name: str):
-    """The lock entry Node would load for `name` from the package at `holder` (walk up node_modules)."""
-    base = holder
-    while True:
-        entry = packages.get(f"{base}/node_modules/{name}" if base else f"node_modules/{name}")
-        if entry is not None or not base:
-            return entry
-        base = base.rpartition("/node_modules/")[0] if "/node_modules/" in base else ""
+def _lock_sections(text: str) -> dict[str, str]:
+    """The top-level sections of pnpm-lock.yaml (v9), keyed by name; stdlib only, no YAML parser."""
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in text.splitlines():
+        if line and not line[0].isspace() and line.endswith(":") and not line.startswith("#"):
+            current = line[:-1]
+            sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    return {name: "\n".join(lines) for name, lines in sections.items()}
 
 
-def test_lockfile_resolves_every_exactly_pinned_dependency_for_a_linux_npm_ci():
-    # Why: a lock written on Windows by an older npm omitted the Linux-only wasm32 entries (nested
-    # @emnapi/core and runtime 2.0.0-beta.2 under @rolldown/binding-wasm32-wasi), and `npm ci` in the
-    # image failed with "Missing ... from lock file". npm ci cannot run here (no network, wrong
-    # platform), so check the cause directly: each dependency declared with an exact version must
-    # resolve, by Node's lookup, to a lock entry of that version, optional platform packages included.
-    packages = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+def test_lockfile_resolves_every_exactly_pinned_dependency_for_a_linux_pnpm_install():
+    # Why: a lock written on Windows by an older npm omitted the Linux-only entries and `npm ci` in the image
+    # failed with "Missing ... from lock file". `pnpm install --frozen-lockfile` cannot run here (no network,
+    # wrong platform), so check the cause directly: every dependency declared with an exact version has a
+    # `packages:` entry of that version, every snapshot dependency resolves, and the Linux x64 builds of sharp
+    # and lightningcss (optional platform packages) are present.
+    text = (ROOT / "pnpm-lock.yaml").read_text(encoding="utf-8")
+    sections = _lock_sections(text)
+    assert {"importers", "packages", "snapshots"} <= set(sections), sorted(sections)
+    known = set(re.findall(r"^  '?((?:@[^/@'\s]+/)?[^@'\s]+@[^'\s:]+)'?:$", sections["packages"], re.M))
+    manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     exact = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$")
     missing = []
-    for path, meta in packages.items():
-        for name, wanted in meta.get("dependencies", {}).items():
-            if not exact.match(wanted):
-                continue
-            found = _resolve_in_lock(packages, path, name)
-            if found is None or found.get("version") != wanted:
-                missing.append(f"{path or '(root)'} needs {name}@{wanted}")
-    assert not missing, "lockfile is incomplete:\n" + "\n".join(missing)
+    for group in ("dependencies", "devDependencies"):
+        for name, wanted in manifest.get(group, {}).items():
+            if exact.match(wanted) and f"{name}@{wanted}" not in known:
+                missing.append(f"package.json needs {name}@{wanted}")
+    snapshot_dep = re.compile(r"^      '?((?:@[^/@'\s]+/)?[^@'\s:]+)'?: '?([^'\s(]+)", re.M)
+    for name, version in snapshot_dep.findall(sections["snapshots"]):
+        if version.startswith("link:") or "@" in version:
+            continue  # an alias (`name: other@1.0.0`) or a workspace link, not a plain version
+        if f"{name}@{version}" not in known:
+            missing.append(f"a snapshot needs {name}@{version}")
+    assert not missing, "lockfile is incomplete:\n" + "\n".join(sorted(set(missing)))
+    names = {entry.rpartition("@")[0] for entry in known}
+    for needed in ("@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64", "lightningcss-linux-x64-gnu"):
+        assert needed in names, f"{needed} (a Linux x64 build) is not in pnpm-lock.yaml"
 
 
 # =================================================================================================
@@ -410,8 +449,9 @@ def test_the_image_runs_as_uid_10001_and_app_stays_root_owned_and_world_readable
 def test_the_image_sets_telemetry_off_and_the_tool_and_home_variables(dockerfile):
     env = env_values(final_chain(dockerfile))
     expected = {
-        "ASTRO_TELEMETRY_DISABLED": "1", "NPM_CONFIG_UPDATE_NOTIFIER": "false", "NPM_CONFIG_FUND": "false",
-        "NPM_CONFIG_AUDIT": "false", "NPM_CONFIG_CACHE": "/tmp/npm", "HOME": "/tmp/home", "AWS_PAGER": "",
+        "ASTRO_TELEMETRY_DISABLED": "1", "NPM_CONFIG_UPDATE_NOTIFIER": "false",
+        "NPM_CONFIG_STORE_DIR": "/tmp/pnpm-store", "NPM_CONFIG_CACHE_DIR": "/tmp/pnpm-cache",
+        "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0", "COREPACK_ENABLE_NETWORK": "0", "HOME": "/tmp/home", "AWS_PAGER": "",
         "AWS_CLI_AUTO_PROMPT": "off", "PYTHONDONTWRITEBYTECODE": "1",
     }
     for name, value in expected.items():
