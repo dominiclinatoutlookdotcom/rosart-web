@@ -181,6 +181,18 @@ def test_package_json_pins_pnpm_and_the_pnpm_lockfile_replaces_the_npm_one():
     assert "save-exact=true" in npmrc and "engine-strict=true" in npmrc
 
 
+def test_emnapi_runtime_is_pinned_by_a_pnpm_override_not_a_direct_dependency():
+    # Why: pnpm auto-installed @emnapi/runtime 2.0.0-beta.2 as a peer next to @emnapi/core 1.11.3 and
+    # `astro check` crashed (`this.bridge.deleteEnv is not a function`, F-053). Owner 2026-11-28: use an override.
+    manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert manifest.get("pnpm", {}).get("overrides", {}).get("@emnapi/runtime") == "1.11.3"
+    assert "@emnapi/runtime" not in manifest.get("devDependencies", {})
+    assert "@emnapi/runtime" not in manifest.get("dependencies", {})
+    lock = (ROOT / "pnpm-lock.yaml").read_text(encoding="utf-8")
+    versions = set(re.findall(r"@emnapi/runtime@([0-9][^\s:(')]*)", lock))
+    assert versions == {"1.11.3"}, f"lockfile resolves @emnapi/runtime at {sorted(versions)}"
+
+
 def test_the_committed_export_is_copied_but_never_export_theme(dockerfile):
     sources = [s.rstrip("/") for name, s in stages(dockerfile).items() for s in copy_sources(s["body"])]
     assert "." not in sources and "export" not in sources, "copy the export subfolders, not the whole folder"

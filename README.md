@@ -19,8 +19,9 @@ This repo holds two things:
 
 Needs Node 24 and pnpm 10.34.9 (pinned by `packageManager` in `package.json`; with Node 24 run
 `corepack enable` once, or `npm install -g pnpm@10.34.9`). Dependencies are pinned to exact versions in
-`package.json` and `pnpm-lock.yaml`. `@emnapi/runtime` is a devDependency only to keep pnpm from picking a
-mismatched beta for the wasm runtime that `astro check` loads (F-053).
+`package.json` and `pnpm-lock.yaml`. `@emnapi/runtime` is pinned by `pnpm.overrides` in `package.json` (not a dependency: do not
+move it there or remove the override) so pnpm cannot auto-install the 2.0.0-beta peer next to `@emnapi/core` 1.11.3 under
+the wasm runtime that `astro check` loads, which crashes `pnpm run typecheck` (F-053).
 
 ```sh
 make site            # pnpm install --frozen-lockfile + build into dist/
