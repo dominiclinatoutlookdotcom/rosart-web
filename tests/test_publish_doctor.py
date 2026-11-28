@@ -34,11 +34,12 @@ class FakeSystem:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.paths = {name: f"/bin/{name}" for name in
-                      ("git", "node", "npm", "python", "make", "shopify", "aws")}
+                      ("git", "node", "npm", "pnpm", "python", "make", "shopify", "aws")}
         self.answers: dict[tuple[str, ...], CommandResult] = {
             ("git", "--version"): ok("git version 2.48.1.windows.1\n"),
             ("node", "--version"): ok("v24.13.0\n"),
             ("npm", "--version"): ok("11.6.2\n"),
+            ("pnpm", "--version"): ok("10.34.9\n"),
             ("python", "--version"): ok("Python 3.14.2\n"),
             ("make", "--version"): ok("GNU Make 4.4.1\nBuilt for x86_64-pc-msys\n"),
             ("shopify", "version"): ok("\n4.9.4\n"),
@@ -100,11 +101,11 @@ class FakeSystem:
 def repo(tmp_path: Path) -> Path:
     (tmp_path / "package.json").write_text(json.dumps({"name": "rosart-web", "engines": {"node": ">=24"}}),
                                            encoding="utf-8")
-    (tmp_path / "package-lock.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
     (tmp_path / "deploy.config.json").write_text(json.dumps(CONFIG), encoding="utf-8")
     modules = tmp_path / "node_modules"
     modules.mkdir()
-    (modules / ".package-lock.json").write_text("{}", encoding="utf-8")
+    (modules / ".modules.yaml").write_text("layoutVersion: 5\n", encoding="utf-8")
     return tmp_path
 
 
@@ -304,18 +305,18 @@ def test_repo_checks_are_skipped_without_git(system):
 
 # --- dependencies, deploy config, AWS -----------------------------------------------------
 
-def test_missing_node_modules_fails_with_npm_ci(system, repo):
-    (repo / "node_modules" / ".package-lock.json").unlink()
+def test_missing_node_modules_fails_with_a_frozen_pnpm_install(system, repo):
+    (repo / "node_modules" / ".modules.yaml").unlink()
     modules = checks(system)["node-modules"]
-    assert modules.status == "FAIL" and modules.fix == "npm ci"
+    assert modules.status == "FAIL" and modules.fix == "pnpm install --frozen-lockfile"
 
 
 def test_node_modules_older_than_the_lockfile_warns(system, repo):
     import os
-    hidden = repo / "node_modules" / ".package-lock.json"
+    hidden = repo / "node_modules" / ".modules.yaml"
     os.utime(hidden, (1_000_000_000, 1_000_000_000))
     modules = checks(system)["node-modules"]
-    assert modules.status == "WARN" and modules.fix == "npm ci"
+    assert modules.status == "WARN" and modules.fix == "pnpm install --frozen-lockfile"
 
 
 def test_filled_deploy_config_passes(system):
@@ -455,7 +456,7 @@ def test_shopify_checks_are_skipped_without_the_cli(system):
 
 def test_check_order_is_the_fix_order(system):
     names = [c.name for c in run_checks(env_for(system))]
-    assert names == ["git", "node", "npm", "python", "make", "shopify-cli", "aws-cli",
+    assert names == ["git", "node", "npm", "pnpm", "python", "make", "shopify-cli", "aws-cli",
                      "repo", "branch", "working-tree", "remote", "git-identity", "node-modules", "deploy-config",
                      "aws-profile", "shopify-store-auth", "shopify-theme-access"]
 

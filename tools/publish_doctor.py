@@ -97,6 +97,8 @@ TOOLS = (
          "winget install --id OpenJS.NodeJS.LTS -e"),
     Tool("npm", "npm", ("--version",), r"(\d+\.\d+\.\d+)",
          "npm comes with Node.js: winget install --id OpenJS.NodeJS.LTS -e"),
+    Tool("pnpm", "pnpm", ("--version",), r"(\d+\.\d+\.\d+)",
+         "npm install -g pnpm@10.34.9 (the version package.json pins)"),
     Tool("python", "python", ("--version",), r"Python (\d+\.\d+\.\d+)",
          "winget install --id Python.Python.3.13 -e"),
     Tool("make", "make", ("--version",), r"GNU Make (\d+\.\d+(?:\.\d+)?)",
@@ -289,12 +291,13 @@ def check_git_identity(env: DoctorEnv) -> Check:
 # --- dependencies, deploy config, AWS -----------------------------------------------------
 
 def check_node_modules(env: DoctorEnv) -> Check:
-    hidden = env.repo_root / "node_modules" / ".package-lock.json"
+    hidden = env.repo_root / "node_modules" / ".modules.yaml"     # pnpm writes it at the end of an install
+    fix = "pnpm install --frozen-lockfile"
     if not hidden.is_file():
-        return _fail("node-modules", "the site's packages are not installed (no node_modules)", "npm ci")
-    lockfile = env.repo_root / "package-lock.json"
+        return _fail("node-modules", "the site's packages are not installed (no node_modules)", fix)
+    lockfile = env.repo_root / "pnpm-lock.yaml"
     if lockfile.is_file() and lockfile.stat().st_mtime > hidden.stat().st_mtime:
-        return _warn("node-modules", "package-lock.json changed since the packages were installed", "npm ci")
+        return _warn("node-modules", "pnpm-lock.yaml changed since the packages were installed", fix)
     return _pass("node-modules", "installed")
 
 

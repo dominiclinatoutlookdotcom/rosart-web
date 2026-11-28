@@ -7,7 +7,7 @@
       "Bash(make publish-dryrun)",
       "Bash(make publish-only PUBLISH_FLAGS=\"--yes --wait\")",
       "Bash(make publish-commit)",
-      "Bash(npm ci)",
+      "Bash(pnpm install --frozen-lockfile)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",

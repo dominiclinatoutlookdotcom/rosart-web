@@ -24,7 +24,7 @@ Run `make doctor`. It prints `PASS`, `WARN` or `FAIL` lines, each problem with a
 
 - All `FAIL` lines must be fixed before going on. Fix them **in order, one at a time**, using
   only the `fix:` line, then run `make doctor` again.
-- Run a fix yourself when it is a plain command (`npm ci`, `git pull --ff-only`,
+- Run a fix yourself when it is a plain command (`pnpm install --frozen-lockfile`, `git pull --ff-only`,
   `git switch main`, a `winget install`). Before `git restore` or `git clean`, tell the staff
   member what will be dropped and ask first.
 - Stop and ask the staff member for anything only they can do:
