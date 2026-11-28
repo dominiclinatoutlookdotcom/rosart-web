@@ -24,7 +24,7 @@ winget install --id Amazon.AWSCLI -e
 Close PowerShell and open it again (so it sees the new programs), then:
 
 ```powershell
-npm install -g @shopify/cli@latest
+npm install -g @shopify/cli@latest pnpm@10.34.9
 irm https://claude.ai/install.ps1 | iex
 ```
 
@@ -38,7 +38,7 @@ user folder from the AWS CLI, so the publish cannot find your AWS profile (`make
 if it happens).
 
 On a Mac: install Homebrew, then `brew install git node python make awscli`,
-`npm install -g @shopify/cli@latest`, and Claude Code with
+`npm install -g @shopify/cli@latest pnpm@10.34.9`, and Claude Code with
 `curl -fsSL https://claude.ai/install.sh | bash`.
 
 ## 2. Tell git who you are
@@ -56,7 +56,7 @@ git config --global user.email "you@rosart.com.au"
 cd ~
 git clone <the repo address the owner gives you> rosart-web
 cd rosart-web
-npm ci
+pnpm install --frozen-lockfile
 ```
 
 ## 4. Store the AWS deploy key

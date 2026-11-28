@@ -1,5 +1,5 @@
 PYTHON ?= python
-NPM ?= npm
+PNPM ?= pnpm
 # Extra flags for tools/publish.py, e.g. `make publish PUBLISH_FLAGS="--yes --wait"`.
 PUBLISH_FLAGS ?=
 DOCKER ?= docker
@@ -35,20 +35,20 @@ test:
 
 ## Install the locked dependencies and build the static site into dist/
 site:
-	$(NPM) ci
-	$(NPM) run build
+	$(PNPM) install --frozen-lockfile
+	$(PNPM) run build
 
 ## Build, then site tests (the theme fidelity tests read the fresh dist/), type check, and check
 ## dist/ (pages, links, theme fidelity, no store references, image sizes)
 check:
-	$(NPM) run build
-	$(NPM) test
-	$(NPM) run typecheck
-	$(NPM) run check:dist
+	$(PNPM) run build
+	$(PNPM) test
+	$(PNPM) run typecheck
+	$(PNPM) run check:dist
 
 ## Local development server with live reload (http://localhost:4321/)
 dev:
-	$(NPM) run dev
+	$(PNPM) run dev
 
 ## Publish preflight: tools, repo state, deploy config, AWS profile, Shopify sign-in (changes nothing)
 doctor:

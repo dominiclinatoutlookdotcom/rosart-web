@@ -1,6 +1,6 @@
 """Child processes under supervision: own process group, killed and awaited (spec 006 T044; E2).
 
-Every ``aws``, ``npm``/``node`` and ``git`` child of the service goes through ``ChildRunner.run``. On
+Every ``aws``, ``pnpm``/``node`` and ``git`` child of the service goes through ``ChildRunner.run``. On
 POSIX each child leads its own session and process group; the group id and the leader's start time
 (``/proc/<pid>/stat`` field 22) are written on the job row before the runner waits, and cleared after
 the group is gone. On return, timeout or exception the group is sent SIGTERM, given a grace period,
@@ -174,7 +174,7 @@ def kill_and_wait(pgid: int, started: Optional[int] = None, grace_s: float = 5.0
 def fault_hook_from_env(environ: Mapping[str, str]) -> Optional[Callable[[Sequence[str]], None]]:
     """The test-only fault hook, enabled only by ``PUBLISHER_FAULT_HOOK`` (``selftest`` refuses it set, T100).
 
-    ``build`` raises :class:`FaultInjected` in the worker just after the ``npm run build`` child has started and been
+    ``build`` raises :class:`FaultInjected` in the worker just after the ``pnpm run build`` child has started and been
     recorded, outside the runner's own clean-up; ``pass-N`` does the same as the Nth real sync pass
     starts. It simulates a worker thread dying with a child running, which only the watchdog can clean up."""
     spec = (environ.get("PUBLISHER_FAULT_HOOK") or "").strip()
@@ -184,7 +184,7 @@ def fault_hook_from_env(environ: Mapping[str, str]) -> Optional[Callable[[Sequen
 
     def hook(argv: Sequence[str]) -> None:
         name, point = Path(argv[0]).name, None
-        if name == "npm" and list(argv[1:3]) == ["run", "build"]:
+        if name == "pnpm" and list(argv[1:3]) == ["run", "build"]:
             point = "build"
         elif name == "aws" and list(argv[1:3]) == ["s3", "sync"] and "--dryrun" not in argv:
             passes[0] += 1

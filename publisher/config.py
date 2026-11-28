@@ -20,6 +20,7 @@ AWS_PROFILE = "rosart-deploy"
 AWS_REGION = "ap-southeast-2"
 
 DEFAULT_PATH = "/usr/local/bin:/usr/bin:/bin"
+DEFAULT_COREPACK_HOME = "/usr/local/share/corepack"
 
 # Every variable that carries a secret: read into a holder, then removed from the environment.
 SECRET_KEYS = ("ROSART_SHOPIFY_CLIENT_ID", "ROSART_SHOPIFY_CLIENT_SECRET", "ROSART_SHOPIFY_ACCESS_TOKEN",
@@ -96,9 +97,13 @@ class Config:
             "LANG": self._passthrough.get("LANG", "C.UTF-8"),
             "ASTRO_TELEMETRY_DISABLED": "1",
             "NPM_CONFIG_UPDATE_NOTIFIER": "false",
-            "NPM_CONFIG_FUND": "false",
-            "NPM_CONFIG_AUDIT": "false",
-            "NPM_CONFIG_CACHE": (self.tmp_dir / "npm").as_posix(),
+            "NPM_CONFIG_STORE_DIR": (self.tmp_dir / "pnpm-store").as_posix(),
+            "NPM_CONFIG_CACHE_DIR": (self.tmp_dir / "pnpm-cache").as_posix(),
+            # pnpm is a corepack shim: it finds the release the image prepared at build time (COREPACK_HOME is the
+            # image's, not under HOME) and never downloads at run time (FR-022).
+            "COREPACK_HOME": self._passthrough.get("COREPACK_HOME", DEFAULT_COREPACK_HOME),
+            "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+            "COREPACK_ENABLE_NETWORK": "0",
         }
         if "TZ" in self._passthrough:
             env["TZ"] = self._passthrough["TZ"]
@@ -135,7 +140,7 @@ def _number(environ: MutableMapping[str, str], key: str, default: int) -> int:
 def load_config(environ: Optional[MutableMapping[str, str]] = None, tmp_dir: Optional[Path] = None) -> Config:
     """Read the settings, take the secrets out of ``environ`` and refuse an unusable configuration.
 
-    ``tmp_dir`` (the tmpfs: credentials file, HOME, npm cache) defaults to ``PUBLISHER_TMP``, then ``/tmp``.
+    ``tmp_dir`` (the tmpfs: credentials file, HOME, pnpm store and cache) defaults to ``PUBLISHER_TMP``, then ``/tmp``.
     """
     environ = os.environ if environ is None else environ
     tmp_dir = Path(tmp_dir or environ.get("PUBLISHER_TMP") or "/tmp")
@@ -166,7 +171,7 @@ def load_config(environ: Optional[MutableMapping[str, str]] = None, tmp_dir: Opt
     def holder(key: str) -> Optional[Secret]:
         return Secret(taken[key]) if taken.get(key) else None
 
-    passthrough = {key: environ[key] for key in ("PATH", "LANG", "TZ") if environ.get(key)}
+    passthrough = {key: environ[key] for key in ("PATH", "LANG", "TZ", "COREPACK_HOME") if environ.get(key)}
     return Config(
         site=text("PUBLISHER_SITE", "rosart"),
         public_origin=text("PUBLIC_ORIGIN", "https://int.solagratia.com.au"),

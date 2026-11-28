@@ -3,8 +3,8 @@
 Two entry points turn a failure into the records of ``failures_json`` (``code``, ``text``, ``action`` and, when
 known, ``where`` and ``key_line``; contracts/check-result.schema.json):
 
-* ``from_output`` reads the raw output of a failed check step (``npm run build``, ``npm test``,
-  ``npm run check:dist``) and recognises the rows of the publish skill's failure table
+* ``from_output`` reads the raw output of a failed check step (``pnpm run build``, ``pnpm test``,
+  ``pnpm run check:dist``) and recognises the rows of the publish skill's failure table
   (``.claude/skills/publish/SKILL.md:77-91``) with the real message text of the site's checks;
 * ``from_exception`` translates an error raised inside a job. The Phase 2 Shopify code reports different problems
   under one code (missing and extra scopes are both ``shopify-write-scope``; unsafe name and body

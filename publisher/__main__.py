@@ -109,7 +109,7 @@ def create_app(environ: Optional[MutableMapping[str, str]] = None, clock: Option
     for secret in config.secrets():
         scrubber.register(secret)
     config.write_aws_files()
-    for folder in (config.data, config.tmp_dir / "home", config.tmp_dir / "npm"):
+    for folder in (config.data, config.tmp_dir / "home", config.tmp_dir / "pnpm-store", config.tmp_dir / "pnpm-cache"):
         folder.mkdir(parents=True, exist_ok=True)
     clock = clock or RealClock()
     store = JobStore(config.data / "publisher.sqlite3", site=config.site, clock=clock)
@@ -231,7 +231,7 @@ def backup_db(environ: Optional[MutableMapping[str, str]] = None) -> int:
     return 0
 
 
-SELFTEST_TOOLS = ("node", "npm", "aws", "git")
+SELFTEST_TOOLS = ("node", "pnpm", "aws", "git")
 SELFTEST_ZONE = "Australia/Melbourne"
 # Variables the selftest refuses to run beside: every secret, the credential names the service refuses, and the
 # test-only fault hook (it must never exist in a released container).

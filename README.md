@@ -17,23 +17,25 @@ This repo holds two things:
 
 ## Website
 
-Needs Node 24 and npm 11. Dependencies are pinned to exact versions in `package.json` and
-`package-lock.json`.
+Needs Node 24 and pnpm 10.34.9 (pinned by `packageManager` in `package.json`; with Node 24 run
+`corepack enable` once, or `npm install -g pnpm@10.34.9`). Dependencies are pinned to exact versions in
+`package.json` and `pnpm-lock.yaml`. `@emnapi/runtime` is a devDependency only to keep pnpm from picking a
+mismatched beta for the wasm runtime that `astro check` loads (F-053).
 
 ```sh
-make site            # npm ci + build into dist/
+make site            # pnpm install --frozen-lockfile + build into dist/
 make check           # build, site tests, type check, then the dist/ check
 make dev             # dev server with live reload: http://localhost:4321/
-npm run preview      # serve the built dist/ locally: http://localhost:4321/
+pnpm run preview     # serve the built dist/ locally: http://localhost:4321/
 ```
 
-Without `make`: `npm ci`, `npm run build`, `npm test`, `npm run typecheck`, `npm run check:dist`
+Without `make`: `pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm test`, `pnpm run typecheck`, `pnpm run check:dist`
 (build before the tests: the theme fidelity tests read `dist/`).
-The Makefile sets `ASTRO_TELEMETRY_DISABLED=1` so builds make no outbound calls; when running npm
-directly, set it yourself (`ASTRO_TELEMETRY_DISABLED=1 npm run build`) or run
-`npx astro telemetry disable` once.
+The Makefile sets `ASTRO_TELEMETRY_DISABLED=1` so builds make no outbound calls; when running pnpm
+directly, set it yourself (`ASTRO_TELEMETRY_DISABLED=1 pnpm run build`) or run
+`pnpm exec astro telemetry disable` once.
 
-`npm run check:dist` checks the built site before upload: every page in the URL map plus
+`pnpm run check:dist` checks the built site before upload: every page in the URL map plus
 `404.html`, `robots.txt`, `llms.txt` and `sitemap-index.xml` exists; every internal link, image,
 `srcset` entry, CSS `url()` and absolute site URL resolves to a file in `dist/` (a directory link to
 its `index.html`); every link in `llms.txt` to this site is an absolute site URL of a page; nothing mentions `cdn.shopify.com` or `myshopify.com`; no file is byte-identical to
@@ -68,8 +70,8 @@ header and footer section groups around it:
 The components emit `data-theme-section`, `data-theme-block` and `data-theme-type` on every theme
 node and `data-image` on every image. `src/lib/fidelity.ts` builds the theme's outline straight
 from the template and reads the site's outline back from the built HTML; the two must be equal.
-It runs in `npm test` (`scripts/fidelity-dist.test.ts`, one test per page, skipped while `dist/`
-is absent, so build first) and in `npm run check:dist`.
+It runs in `pnpm test` (`scripts/fidelity-dist.test.ts`, one test per page, skipped while `dist/`
+is absent, so build first) and in `pnpm run check:dist`.
 
 Every intended difference is listed once, with its reason, in
 **`src/lib/allowed-differences.ts`** (`ALLOWED_DIFFERENCES`): prices (`showPrices` is off), the
@@ -84,7 +86,7 @@ country selectors, and site-only markup such as the skip link and the menu butto
    `replaced-label` (with `label`), `fallback-link`, `first-image-only` or `not-modelled`;
 3. for markup only the site has, mark the element `data-allowed="<key>"`: the check skips it, and
    fails on any key that is not in the list;
-4. add a test for it and rebuild; `npm test` and `npm run check:dist` must pass.
+4. add a test for it and rebuild; `pnpm test` and `pnpm run check:dist` must pass.
 
 `/llms.txt` ([llmstxt.org](https://llmstxt.org) proposal) is a plain Markdown index of the site for
 language models: a summary, then links to the pages, collections and products with one-line
@@ -347,7 +349,7 @@ packages; the site makes no requests to other hosts.
 
 ### What the site tests pin (and what they never pin)
 
-The publish "Check" runs `npm test` right after exporting the live Shopify content, so a test
+The publish "Check" runs `pnpm test` right after exporting the live Shopify content, so a test
 that names live copy fails every publish after a normal staff edit (job 8, 2026-11-12: the
 connections heading and a logo had changed). The owner's rule: checks in the publish path catch a
 broken site, not changed content. So:
@@ -381,7 +383,7 @@ A new test that needs live content must follow the first rule. Proof both ways l
 | `scripts/check-dist.ts`, `scripts/dist-check.ts` | The post-build check (runs under plain Node) |
 | `src/lib/export-health.ts` | Structural check of the export (what a buildable site needs), no content values |
 | `src/test-fixtures/export-snapshot/` | Frozen export snapshot for the exact-value tests |
-| `scripts/fidelity-dist.test.ts` | Theme fidelity of every built page (part of `npm test`) |
+| `scripts/fidelity-dist.test.ts` | Theme fidelity of every built page (part of `pnpm test`) |
 | `tools/publish.py`, `deploy.config.json` | The publish script and its deploy target |
 
 ## Export
@@ -484,10 +486,11 @@ environment and passes children an allowlist. Operations are in the platform doc
 ## Publisher image
 
 The box publisher (sgs-server spec 006) runs this repo in a container built from `Dockerfile`.
-Stages: `build` (the Harbor `frozen/python` base with Node and npm copied from `frozen/node`, both
-pinned by digest; `npm ci` from the lockfile; `src/`, `public/` and the committed `export/`
+Stages: `build` (the Harbor `frozen/python` base with Node and corepack copied from `frozen/node`, both
+pinned by digest; pnpm 10.34.9 fetched by corepack at build time into `COREPACK_HOME`, never at run time
+(`COREPACK_ENABLE_NETWORK=0` in the final image); `pnpm install --frozen-lockfile` from the lockfile; `src/`, `public/` and the committed `export/`
 without `export/theme/`), `probe` (the V-0 CPU probe: default command `scripts/probe-build.sh`
-copies `/app` to `/tmp/work`, runs `npm run build` offline and prints the duration and the peak
+copies `/app` to `/tmp/work`, runs `pnpm run build` offline and prints the duration and the peak
 resident memory), `awscli` (AWS CLI v2 from a pinned zip, `ADD --checksum` verifies its SHA-256;
 `AWSCLI_VERSION` and `AWSCLI_SHA256` are bumped together in a reviewed commit), `final` (the
 service image) and `test` (the suite inside the image). `.dockerignore` keeps `.env*`,
@@ -495,8 +498,8 @@ service image) and `test` (the suite inside the image). `.dockerignore` keeps `.
 
 The final image runs as uid 10001 with `/app` owned by root and world-readable, so the read-only
 root file system and the service's own user can never change its code. It sets telemetry and
-update checks off (`ASTRO_TELEMETRY_DISABLED=1`, npm no-update/no-fund/no-audit), `HOME=/tmp/home`
-and the npm cache on the `/tmp` tmpfs, `PUBLISHER_CODE_COMMIT` (the commit it was built from), a
+update checks off (`ASTRO_TELEMETRY_DISABLED=1`, pnpm no-update), `HOME=/tmp/home`
+and pnpm's store and cache on the `/tmp` tmpfs, `PUBLISHER_CODE_COMMIT` (the commit it was built from), a
 `HEALTHCHECK` that runs `python -m publisher healthcheck`, and `python -m publisher serve` as the
 default command. No secret is an `ENV` or `ARG`: the secrets arrive at run time from the box.
 
@@ -518,7 +521,7 @@ default command. No secret is an `ENV` or `ARG`: the secrets arrive at run time 
 - The refusals above also hold while a base digest ARG still holds `PENDING-T001`.
 - Tests: `tests/test_image.py` (static checks of the Dockerfile, `.dockerignore` and Makefile, the
   `image-probe`, `image` and `image-test` targets against a fake `docker`, and the probe script
-  against a fake `npm` on Linux only). No Docker needed.
+  against a fake `pnpm` on Linux only). No Docker needed.
 
 ## What lands where
 

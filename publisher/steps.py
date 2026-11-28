@@ -37,10 +37,10 @@ log = logging.getLogger("rosart.steps")
 # The commands of the Makefile's ``check:`` recipe and its ``export`` variables (research R-6). The
 # drift test (tests/publisher/test_makefile_drift.py) parses the Makefile and fails when they differ.
 CHECK_STEPS: tuple[tuple[str, ...], ...] = (
-    ("npm", "run", "build"),
-    ("npm", "test"),
-    ("npm", "run", "typecheck"),
-    ("npm", "run", "check:dist"),
+    ("pnpm", "run", "build"),
+    ("pnpm", "test"),
+    ("pnpm", "run", "typecheck"),
+    ("pnpm", "run", "check:dist"),
 )
 CHECK_ENV: dict[str, str] = {"ASTRO_TELEMETRY_DISABLED": "1"}
 CHECK_STEP_PHASES = ("build", "test", "typecheck", "check-dist")
