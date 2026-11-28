@@ -56,7 +56,7 @@ def test_a_check_deletes_job_rows_and_logs_older_than_a_year_and_keeps_newer_one
 
 def test_a_failed_check_and_a_publish_purge_too(flow):
     first_ancient = old_job(flow, 400)
-    flow.children.fail = {("npm", "run", "build"): (1, "boom\n")}
+    flow.children.fail = {("pnpm", "run", "build"): (1, "boom\n")}
     failed, _ = flow.check()
     assert failed.state == "failed" and first_ancient not in job_ids(flow)
 

@@ -3,7 +3,7 @@
 Usage: ``python restart_service.py <root>``. ``root`` is a folder holding a ``flow_harness.Flow`` world (the test
 prepared a checked snapshot in it); the service reuses it across restarts. Real: the job runner, the child runner
 with process groups, the watchdog, start-up recovery, the SIGTERM handler, the HTTP server on 127.0.0.1. Fake: the
-Shopify Admin and theme read (in-process), Slack, ``npm`` and ``aws`` (the executables in ``bin/``, scripted by
+Shopify Admin and theme read (in-process), Slack, ``pnpm`` and ``aws`` (the executables in ``bin/``, scripted by
 ``FAKE_AWS_SCENARIO``). Writes its port to ``<root>/port`` once it serves. ``PUBLISHER_FAULT_HOOK`` is honoured.
 """
 import os

@@ -41,6 +41,17 @@ def test_create_app_wires_config_store_scrubber_and_the_credentials_file(tmp_pat
     assert app.scrubber.scrub("x aws-secret-planted-value y xoxb-planted-slack") == "x [redacted] y [redacted]"
 
 
+def test_start_up_creates_the_pnpm_scratch_folders_on_the_tmpfs(tmp_path):
+    from publisher.__main__ import create_app
+
+    app = create_app(env_for(tmp_path))
+
+    env = app.config.child_env()
+    for name in ("NPM_CONFIG_STORE_DIR", "NPM_CONFIG_CACHE_DIR"):
+        assert Path(env[name]).is_dir() and Path(env[name]).parent == tmp_path / "tmp"
+    assert (tmp_path / "tmp" / "home").is_dir()
+
+
 def test_the_code_commit_is_unknown_when_the_image_did_not_say(tmp_path):
     from publisher.__main__ import create_app
 

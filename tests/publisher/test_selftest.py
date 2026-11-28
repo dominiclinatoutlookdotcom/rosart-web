@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 VERSIONS = {
     "node": "v24.22.2",
-    "npm": "11.5.1",
+    "pnpm": "10.34.9",
     "aws": "aws-cli/2.39.6 Python/3.13.9 Linux/6.8 exe/x86_64.debian.13",
     "git": "git version 2.47.3",
 }
@@ -137,7 +137,7 @@ def test_the_real_command_reports_each_item_and_its_exit_code_matches(tmp_path):
                                capture_output=True, text=True, timeout=120)
 
     lines = (completed.stdout + completed.stderr).splitlines()
-    for item in ("node", "npm", "aws", "git", "Australia/Melbourne", "/app"):
+    for item in ("node", "pnpm", "aws", "git", "Australia/Melbourne", "/app"):
         assert any(item in line for line in lines), f"no line about {item}: {lines}"
     failed = any(line.startswith("FAIL") for line in lines)
     assert (completed.returncode != 0) == failed

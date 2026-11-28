@@ -3,7 +3,7 @@ US4 scenario 3, constitution II).
 
 Seam: the real server over the whole fake world (``flow_web.FlowWeb``). The planted values are the Shopify client
 ID and secret, the Shopify access token the fake store issues, the AWS key pair and the Slack token. They are echoed
-by the fake ``npm`` (success and failure), by an exception from the theme read and by the fake AWS error text, then
+by the fake ``pnpm`` (success and failure), by an exception from the theme read and by the fake AWS error text, then
 every place the service writes or shows is scanned.
 """
 import sqlite3
@@ -24,11 +24,11 @@ CHATTER = "debug dump: " + " ".join(SECRETS) + f" split {ACCESS_TOKEN[:6]}\n{ACC
 
 
 class Chatty(FakeChildren):
-    """A fake ``npm`` that echoes every secret on stdout and stderr, whether it succeeds or fails."""
+    """A fake ``pnpm`` that echoes every secret on stdout and stderr, whether it succeeds or fails."""
 
     def run(self, argv, env, cwd, timeout_mono):
         done = super().run(argv, env, cwd, timeout_mono)
-        if argv[0] != "npm":
+        if argv[0] != "pnpm":
             return done
         return Completed(done.returncode, done.stdout + CHATTER, done.stderr + CHATTER)
 
@@ -107,7 +107,7 @@ def test_a_passed_check_and_a_publish_leak_nothing_though_the_tools_echo_every_s
 
 
 def test_a_failed_check_with_secrets_in_the_tool_output_and_in_an_exception_leaks_nothing(world):
-    world.flow.children.fail = {("npm", "run", "build"): (1, f"Error: build blew up with {CHATTER}")}
+    world.flow.children.fail = {("pnpm", "run", "build"): (1, f"Error: build blew up with {CHATTER}")}
     first = press(world, "/check")
     world.flow.children.fail = {}
 

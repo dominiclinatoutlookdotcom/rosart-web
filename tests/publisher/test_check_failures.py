@@ -1,6 +1,6 @@
 """A failed check explains itself on the pages and in Slack (spec 006 T073; US2 scenarios 1 to 4, E3).
 
-Seam: the real server over the whole fake world (``flow_web.FlowWeb``); the failing step is the fake ``npm``
+Seam: the real server over the whole fake world (``flow_web.FlowWeb``); the failing step is the fake ``pnpm``
 printing the real message text of the site's checks. Run under ``/rosart`` and ``/other``.
 """
 import re
@@ -12,7 +12,7 @@ from flow_web import FlowWeb
 from web_harness import VALID
 
 MARIA = dict(user="maria", name="Maria Lopez", email="maria@example.org")
-CHECK_DIST = ("npm", "run", "check:dist")
+CHECK_DIST = ("pnpm", "run", "check:dist")
 EMAIL_OUTPUT = ("dist check failed with 1 problem(s):\n  - contact/index.html (page /contact/): email address "
                 "info@deniva.com.au is not the site email info@rosart.com.au\n")
 THEME_OUTPUT = (" FAIL  src/lib/fidelity.test.ts > the site matches the theme\n"
@@ -23,7 +23,7 @@ ODD_OUTPUT = ("> astro build\nTypeError: cannot read properties of undefined (re
 
 @pytest.fixture(params=["/rosart", "/other"], ids=["base-rosart", "base-other"])
 def failing(request, tmp_path):
-    """A world whose ``npm run check:dist`` fails with the email-rule output (change ``children.fail`` per test)."""
+    """A world whose ``pnpm run check:dist`` fails with the email-rule output (change ``children.fail`` per test)."""
     world = FlowWeb(tmp_path, base_path=request.param,
                     children=FakeChildren(fail={CHECK_DIST: (1, EMAIL_OUTPUT)}))
     yield world
@@ -59,7 +59,7 @@ def test_another_email_on_a_page_names_the_page_and_the_shopify_fix_and_offers_n
 
 
 def test_an_unsupported_theme_change_says_contact_the_owner_and_keeps_the_failing_lines_in_the_log(failing):
-    failing.flow.children.fail = {("npm", "test"): (1, THEME_OUTPUT)}
+    failing.flow.children.fail = {("pnpm", "test"): (1, THEME_OUTPUT)}
 
     job = press_check(failing)
 
@@ -72,7 +72,7 @@ def test_an_unsupported_theme_change_says_contact_the_owner_and_keeps_the_failin
 
 
 def test_an_unrecognised_failure_quotes_the_key_line_and_never_shows_a_stack_trace(failing):
-    failing.flow.children.fail = {("npm", "run", "build"): (1, ODD_OUTPUT)}
+    failing.flow.children.fail = {("pnpm", "run", "build"): (1, ODD_OUTPUT)}
 
     job = press_check(failing)
 

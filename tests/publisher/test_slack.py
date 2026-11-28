@@ -225,7 +225,7 @@ def test_the_job_page_and_log_say_the_notice_could_not_be_posted_and_the_next_jo
     from flow_web import FlowWeb
     from web_harness import VALID
 
-    world = FlowWeb(tmp_path, children=FakeChildren(fail={("npm", "run", "build"): (1, "boom\n")}))
+    world = FlowWeb(tmp_path, children=FakeChildren(fail={("pnpm", "run", "build"): (1, "boom\n")}))
     maria = dict(user="maria", name="Maria Lopez", email="maria@example.org")
     world.slack.invalid_auth_next(2)
     try:

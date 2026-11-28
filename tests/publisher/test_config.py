@@ -197,11 +197,19 @@ def test_a_child_gets_only_allowlisted_names_and_never_a_secret(tmp_path):
     env = cfg.child_env()
 
     assert set(env) == {"PATH", "HOME", "LANG", "TZ", "ASTRO_TELEMETRY_DISABLED", "NPM_CONFIG_UPDATE_NOTIFIER",
-                        "NPM_CONFIG_FUND", "NPM_CONFIG_AUDIT", "NPM_CONFIG_CACHE"}
+                        "NPM_CONFIG_STORE_DIR", "NPM_CONFIG_CACHE_DIR", "COREPACK_HOME",
+                        "COREPACK_ENABLE_DOWNLOAD_PROMPT", "COREPACK_ENABLE_NETWORK"}
     assert env["PATH"] == "/usr/local/bin:/usr/bin" and env["LANG"] == "en_AU.UTF-8"
     assert env["HOME"] == (tmp_path / "home").as_posix()
     assert env["ASTRO_TELEMETRY_DISABLED"] == "1"
-    assert (env["NPM_CONFIG_UPDATE_NOTIFIER"], env["NPM_CONFIG_FUND"], env["NPM_CONFIG_AUDIT"]) == ("false",) * 3
+    assert env["NPM_CONFIG_UPDATE_NOTIFIER"] == "false"
+    # pnpm's store and cache are on the tmpfs, never in the read-only /app; corepack never downloads at run time
+    # (FR-022) and finds the pnpm the image prepared at build time (COREPACK_HOME is the image's, not under HOME).
+    assert env["NPM_CONFIG_STORE_DIR"] == (tmp_path / "pnpm-store").as_posix()
+    assert env["NPM_CONFIG_CACHE_DIR"] == (tmp_path / "pnpm-cache").as_posix()
+    assert (env["COREPACK_ENABLE_DOWNLOAD_PROMPT"], env["COREPACK_ENABLE_NETWORK"]) == ("0", "0")
+    assert env["COREPACK_HOME"] == "/usr/local/share/corepack"
+    assert load(dict(FAKE_ENV, COREPACK_HOME="/opt/cp"), tmp_path).child_env()["COREPACK_HOME"] == "/opt/cp"
     for value in env.values():
         for planted in PLANTED:
             assert planted not in value

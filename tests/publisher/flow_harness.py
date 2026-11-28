@@ -1,6 +1,6 @@
 """A whole fake world for the check and publish flows (spec 006 Phase 4B): every collaborator is a fake.
 
-``Flow`` builds a workspace over a real bare export repository, a fake ``npm`` (``FakeChildren``), the fake
+``Flow`` builds a workspace over a real bare export repository, a fake ``pnpm`` (``FakeChildren``), the fake
 Shopify Admin behind the real ``AdminApiRunner``, ``FakeAws`` behind ``publish.Aws``, a fake clock, real SQLite
 and real folders, and wires them into ``publisher.steps.Deps``. Nothing opens a socket.
 """
@@ -30,7 +30,7 @@ CODE_COMMIT = "deadbeef1234"
 
 
 class FakeChildren(PlainChildren):
-    """Real git, fake ``npm``: ``npm run build`` writes a believable ``dist/`` into the working folder."""
+    """Real git, fake ``pnpm``: ``pnpm run build`` writes a believable ``dist/`` into the working folder."""
 
     def __init__(self, pages: int = 12, fail: Optional[dict[tuple, tuple[int, str]]] = None,
                  hook: Optional[Callable[[list[str], Optional[Path]], None]] = None, mono=lambda: 0.0) -> None:
@@ -38,22 +38,22 @@ class FakeChildren(PlainChildren):
         self.pages = pages
         self.fail = dict(fail or {})
         self.hook = hook
-        self.npm_calls: list[list[str]] = []
-        self.npm_envs: list[dict[str, str]] = []
-        self.npm_cwds: list[Optional[Path]] = []
+        self.pnpm_calls: list[list[str]] = []
+        self.pnpm_envs: list[dict[str, str]] = []
+        self.pnpm_cwds: list[Optional[Path]] = []
 
     def run(self, argv, env, cwd, timeout_mono):
-        if argv[0] != "npm":
+        if argv[0] != "pnpm":
             return super().run(argv, env, cwd, timeout_mono)
-        self.npm_calls.append(list(argv))
-        self.npm_envs.append(dict(env))
-        self.npm_cwds.append(cwd)
+        self.pnpm_calls.append(list(argv))
+        self.pnpm_envs.append(dict(env))
+        self.pnpm_cwds.append(cwd)
         if self.hook:
             self.hook(list(argv), cwd)
         if tuple(argv) in self.fail:
             code, output = self.fail[tuple(argv)]
             return Completed(code, output, "")
-        if tuple(argv) == ("npm", "run", "build"):
+        if tuple(argv) == ("pnpm", "run", "build"):
             self.write_dist(Path(cwd) / "dist")
         return Completed(0, f"ok: {' '.join(argv)}\n", "")
 

@@ -1,7 +1,7 @@
 """One job at a time across Check and Publish, with an immediate message naming the running job
 (spec 006 T075; FR-009, US3 scenarios 1 to 3).
 
-Seam: the real server over the whole fake world (``flow_web.FlowWeb``); a hook in the fake ``npm`` holds a check
+Seam: the real server over the whole fake world (``flow_web.FlowWeb``); a hook in the fake ``pnpm`` holds a check
 open so a second press arrives while it runs. Run under ``/rosart`` and ``/other``.
 """
 import re
@@ -26,7 +26,7 @@ class Gate:
         self.active = True
 
     def hook(self, argv, cwd):
-        if self.active and argv == ["npm", "run", "build"]:
+        if self.active and argv == ["pnpm", "run", "build"]:
             self.entered.set()
             assert self.release.wait(60)
 

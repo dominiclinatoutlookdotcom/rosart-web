@@ -11,7 +11,7 @@ MAKEFILE = Path(__file__).resolve().parent.parent.parent / "Makefile"
 
 
 def parse_check_recipe(text: str) -> list[tuple[str, ...]]:
-    """The commands of the ``check:`` recipe, ``$(NPM)`` read as ``npm``."""
+    """The commands of the ``check:`` recipe, ``$(PNPM)`` read as ``pnpm``."""
     steps, inside = [], False
     for line in text.splitlines():
         if re.match(r"^check\s*:", line):
@@ -21,7 +21,7 @@ def parse_check_recipe(text: str) -> list[tuple[str, ...]]:
             continue
         if not line.startswith("\t"):
             break
-        command = line.strip().lstrip("@-").replace("$(NPM)", "npm").replace("$(PYTHON)", "python")
+        command = line.strip().lstrip("@-").replace("$(PNPM)", "pnpm").replace("$(PYTHON)", "python")
         steps.append(tuple(command.split()))
     return steps
 
@@ -36,8 +36,8 @@ def test_the_check_steps_are_exactly_the_check_recipe():
 
     recipe = parse_check_recipe(MAKEFILE.read_text(encoding="utf-8"))
 
-    assert recipe == [("npm", "run", "build"), ("npm", "test"), ("npm", "run", "typecheck"),
-                      ("npm", "run", "check:dist")], "the parser should read the four commands"
+    assert recipe == [("pnpm", "run", "build"), ("pnpm", "test"), ("pnpm", "run", "typecheck"),
+                      ("pnpm", "run", "check:dist")], "the parser should read the four commands"
     assert [tuple(step) for step in CHECK_STEPS] == recipe
 
 
@@ -52,7 +52,7 @@ def test_a_line_added_to_the_recipe_would_fail_the_comparison():
     from publisher.steps import CHECK_STEPS
 
     text = MAKEFILE.read_text(encoding="utf-8").replace(
-        "\t$(NPM) run check:dist\n", "\t$(NPM) run check:dist\n\t$(NPM) run lint\n", 1)
+        "\t$(PNPM) run check:dist\n", "\t$(PNPM) run check:dist\n\t$(PNPM) run lint\n", 1)
 
     assert [tuple(step) for step in CHECK_STEPS] != parse_check_recipe(text)
 

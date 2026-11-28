@@ -54,7 +54,7 @@ def test_publish_uploads_exactly_the_snapshot_dist_not_the_workspace(flow):
 
     assert real_syncs(flow) and all(c[3].startswith(dist) for c in real_syncs(flow))
     assert all(str(flow.workspace_path()) not in " ".join(c) for c in real_syncs(flow))
-    assert len(flow.children.npm_calls) == 4, "no rebuild: only the check's four commands ran"
+    assert len(flow.children.pnpm_calls) == 4, "no rebuild: only the check's four commands ran"
 
 
 def test_the_marker_names_the_box_the_job_and_the_content_and_no_person(flow):
@@ -207,7 +207,7 @@ def test_a_running_job_refuses_the_start_and_names_the_running_job(flow):
 
 def test_a_failed_later_check_does_not_make_the_older_passed_check_unpublishable(flow):
     snapshot_id = flow.checked()
-    flow.children.fail[("npm", "test")] = (1, "FAIL\n")
+    flow.children.fail[("pnpm", "test")] = (1, "FAIL\n")
     failed, _ = flow.check()
     assert failed.state == "failed"
 

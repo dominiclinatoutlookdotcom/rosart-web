@@ -142,7 +142,7 @@ def test_an_unknown_job_is_a_404(fw):
 
 
 def test_a_failed_check_page_says_nothing_was_published_and_offers_no_publish_button(tmp_path):
-    world = FlowWeb(tmp_path, children=FakeChildren(fail={("npm", "test"): (1, "FAIL fidelity\n")}))
+    world = FlowWeb(tmp_path, children=FakeChildren(fail={("pnpm", "test"): (1, "FAIL fidelity\n")}))
     try:
         job = run_check(world)
         page = world.web.get(f"/jobs/{job.id}", **MARIA).body
@@ -159,7 +159,7 @@ def test_a_running_job_page_refreshes_every_five_seconds_and_the_home_page_shows
     entered, release = threading.Event(), threading.Event()
 
     def block(argv, cwd):
-        if argv == ["npm", "run", "build"]:
+        if argv == ["pnpm", "run", "build"]:
             entered.set()
             assert release.wait(30)
 

@@ -3,7 +3,7 @@
 
 The service is ``restart_service.py`` (real runner, process groups, watchdog, recovery, SIGTERM handler, HTTP server
 on loopback) over a ``Flow`` world; ``bin/aws`` blocks on a chosen pass, ignores SIGTERM and appends to a file every
-100 ms, ``bin/npm`` runs a build until killed. Everything stays on 127.0.0.1.
+100 ms, ``bin/pnpm`` runs a build until killed. Everything stays on 127.0.0.1.
 """
 import http.client
 import json
@@ -247,7 +247,7 @@ def test_a_dead_worker_during_a_build_is_cleaned_up_by_the_watchdog_and_the_serv
     status, headers, _ = svc.press("/check")
     assert status == 303
     job_id = job_id_of(headers["location"])
-    pid_file = wait_for(lambda: next(iter(root.rglob("npm-build.pid")), None), 60, "the fake build to start")
+    pid_file = wait_for(lambda: next(iter(root.rglob("pnpm-build.pid")), None), 60, "the fake build to start")
     pid = int(pid_file.read_text())
 
     started = time.monotonic()

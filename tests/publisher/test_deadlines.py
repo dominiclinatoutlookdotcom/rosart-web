@@ -16,7 +16,7 @@ PUBLISH_TIMEOUT = 100
 
 
 class SleepingBuild:
-    """Children whose ``npm run build`` is a real child that sleeps for two minutes (and records its pid)."""
+    """Children whose ``pnpm run build`` is a real child that sleeps for two minutes (and records its pid)."""
 
     def __init__(self, flow, pid_file):
         self.flow, self.pid_file = flow, pid_file
@@ -29,7 +29,7 @@ class SleepingBuild:
     def run(self, argv, env, cwd, timeout_mono):
         from publisher.runner import ChildRunner
 
-        if tuple(argv) != ("npm", "run", "build"):
+        if tuple(argv) != ("pnpm", "run", "build"):
             return self.fake.run(argv, env, cwd, timeout_mono)
         self.runner = ChildRunner(self.flow.store, self.flow.store.running().id, self.flow.clock)
         code = f"import os, time; open({str(self.pid_file)!r}, 'w').write(str(os.getpid())); time.sleep(120)"

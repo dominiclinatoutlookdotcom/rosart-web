@@ -37,7 +37,7 @@ def three_jobs(fw):
     passed = press(fw, "/check", MARIA)
     snapshot_id = fw.flow.snapshots.current_publishable().id
     published = press(fw, "/publish", MARIA, {"snapshot": snapshot_id})
-    fw.flow.children.fail = {("npm", "run", "check:dist"): (1, EMAIL_OUTPUT)}
+    fw.flow.children.fail = {("pnpm", "run", "check:dist"): (1, EMAIL_OUTPUT)}
     fw.flow.clock.advance(120)
     failed = press(fw, "/check", JOHN)
     return passed, published, failed

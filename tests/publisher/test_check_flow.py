@@ -1,7 +1,7 @@
 """The check job end to end against fakes (spec 006 T061; plan "Check job" phases 0 to 11; FR-005, FR-006).
 
 Seam: ``publisher.steps.run_check(job, deps)`` with every collaborator a fake (``flow_harness.Flow``): fake
-Shopify behind the real ``AdminApiRunner``, fake ``npm``, ``FakeAws``, real git, SQLite and folders.
+Shopify behind the real ``AdminApiRunner``, fake ``pnpm``, ``FakeAws``, real git, SQLite and folders.
 """
 import json
 
@@ -66,7 +66,7 @@ def test_the_deploy_config_is_validated_before_anything_is_built(tmp_path):
 
     job, outcome = flow.check()
 
-    assert job.state == "failed" and not flow.children.npm_calls
+    assert job.state == "failed" and not flow.children.pnpm_calls
     assert "bucket" in job.reason_text
 
 
@@ -76,10 +76,10 @@ def test_a_clean_build_then_the_four_checks_run_as_children_with_the_allowlisted
 
     job, _ = flow.check()
 
-    assert flow.children.npm_calls == [["npm", "run", "build"], ["npm", "test"], ["npm", "run", "typecheck"],
-                                       ["npm", "run", "check:dist"]]
-    assert set(map(str, flow.children.npm_cwds)) == {str(flow.workspace_path())}
-    for env in flow.children.npm_envs:
+    assert flow.children.pnpm_calls == [["pnpm", "run", "build"], ["pnpm", "test"], ["pnpm", "run", "typecheck"],
+                                         ["pnpm", "run", "check:dist"]]
+    assert set(map(str, flow.children.pnpm_cwds)) == {str(flow.workspace_path())}
+    for env in flow.children.pnpm_envs:
         assert env["ASTRO_TELEMETRY_DISABLED"] == "1" and "AWS_SHARED_CREDENTIALS_FILE" not in env
         for secret in flow.config.secrets():
             assert secret.reveal() not in env.values()
@@ -183,9 +183,9 @@ def test_a_passed_check_records_the_monotonic_time_and_boot_id_of_its_finish(flo
 FAILURES = {
     "shopify-refused": dict(setup=lambda f: setattr(f.shopify, "grant_error", "shop_not_permitted"),
                             phase="token"),
-    "build-fails": dict(setup=lambda f: f.children.fail.update({("npm", "run", "build"): (1, "boom\nerror: bad\n")}),
+    "build-fails": dict(setup=lambda f: f.children.fail.update({("pnpm", "run", "build"): (1, "boom\nerror: bad\n")}),
                         phase="build"),
-    "tests-fail": dict(setup=lambda f: f.children.fail.update({("npm", "test"): (1, "FAIL theme fidelity\n")}),
+    "tests-fail": dict(setup=lambda f: f.children.fail.update({("pnpm", "test"): (1, "FAIL theme fidelity\n")}),
                        phase="test"),
     "aws-refused": dict(setup=lambda f: f.aws_kwargs.update(fail=lambda c: c[1:3] == ["sts", "get-caller-identity"]),
                         phase="aws-identity"),
@@ -211,7 +211,7 @@ def test_a_failure_at_any_phase_ends_failed_and_leaves_no_snapshot_folder(tmp_pa
 def test_a_failed_check_keeps_the_raw_failure_line_in_the_job_log_and_no_secret(tmp_path):
     flow = Flow(tmp_path)
     secret = flow.config.shopify_client_secret.reveal()
-    flow.children.fail[("npm", "test")] = (1, f"FAIL something {secret}\n")
+    flow.children.fail[("pnpm", "test")] = (1, f"FAIL something {secret}\n")
 
     flow.check()
 
